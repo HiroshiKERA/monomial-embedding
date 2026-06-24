@@ -1,0 +1,28 @@
+# Data
+data/
+*.jsonl
+
+# Model weights / checkpoints
+*.pt
+*.pth
+*.ckpt
+checkpoints/
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+*.so
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Misc
+.DS_Store
+wandb/
+runs/

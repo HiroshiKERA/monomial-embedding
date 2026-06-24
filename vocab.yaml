@@ -1,0 +1,41 @@
+special_vocab:
+  bos_token: '[BOS]'
+  eos_token: '[EOS]'
+  pad_token: '[PAD]'
+  unk_token: '[UNK]'
+vocab:
+  # coefficients mod 7
+  - C0_f7
+  - C1_f7
+  - C2_f7
+  - C3_f7
+  - C4_f7
+  - C5_f7
+  - C6_f7
+  # coefficients mod 11
+  - C0_f11
+  - C1_f11
+  - C2_f11
+  - C3_f11
+  - C4_f11
+  - C5_f11
+  - C6_f11
+  - C7_f11
+  - C8_f11
+  - C9_f11
+  - C10_f11
+  # x exponents (0..4)
+  - Ex0
+  - Ex1
+  - Ex2
+  - Ex3
+  - Ex4
+  # y exponents (0..4)
+  - Ey0
+  - Ey1
+  - Ey2
+  - Ey3
+  - Ey4
+  # follow tokens
+  - '+'
+  - '|'
