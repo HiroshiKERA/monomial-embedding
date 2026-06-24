@@ -79,7 +79,11 @@ def train_model(
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, T_max=n_epochs * len(loader))
 
-    history = {"train_loss": [], "exact_match": [], "step_ms": []}
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats(device)
+
+    history = {"train_loss": [], "exact_match": [], "step_ms": [], "peak_mem_mb": 0.0}
 
     print(f"\n{'='*60}")
     print(f"  {name}   ({count_params(model):,} parameters)")
@@ -108,6 +112,9 @@ def train_model(
         avg_ms   = sum(step_times) / len(step_times)
         history["train_loss"].append(avg_loss)
         history["step_ms"].append(avg_ms)
+
+        if device.type == "cuda":
+            history["peak_mem_mb"] = torch.cuda.max_memory_allocated(device) / 1024**2
 
         if epoch % eval_every == 0 or epoch == n_epochs or epoch == 1:
             exact = evaluate(model, test_items, device)
@@ -168,17 +175,32 @@ def print_comparison(mono_h: dict, flat_h: dict,
     flat_loss  = flat_h["train_loss"][-1]
     mono_ms    = sum(mono_h["step_ms"]) / len(mono_h["step_ms"])
     flat_ms    = sum(flat_h["step_ms"]) / len(flat_h["step_ms"])
+    mono_mem   = mono_h["peak_mem_mb"]
+    flat_mem   = flat_h["peak_mem_mb"]
+
+    # first epoch at which each model hit 50% exact match
+    def first_epoch_above(exact_list, thresh=0.5):
+        for ep, ex in exact_list:
+            if ex >= thresh:
+                return ep
+        return None
+
+    mono_ep50 = first_epoch_above(mono_h["exact_match"])
+    flat_ep50 = first_epoch_above(flat_h["exact_match"])
 
     w = 14
     print(f"\n{'='*60}")
     print("  COMPARISON SUMMARY")
     print(f"{'='*60}")
-    print(f"  {'Metric':<28} {'Mono':>{w}} {'Flat':>{w}}")
-    print(f"  {'-'*56}")
-    print(f"  {'Parameters':<28} {mono_params:>{w},} {flat_params:>{w},}")
-    print(f"  {'Final train loss':<28} {mono_loss:>{w}.4f} {flat_loss:>{w}.4f}")
-    print(f"  {'Final test exact match':<28} {100*mono_exact:>{w-1}.1f}% {100*flat_exact:>{w-1}.1f}%")
-    print(f"  {'Avg step time (ms)':<28} {mono_ms:>{w}.1f} {flat_ms:>{w}.1f}")
+    print(f"  {'Metric':<30} {'Mono':>{w}} {'Flat':>{w}}")
+    print(f"  {'-'*58}")
+    print(f"  {'Parameters':<30} {mono_params:>{w},} {flat_params:>{w},}")
+    print(f"  {'Final train loss':<30} {mono_loss:>{w}.4f} {flat_loss:>{w}.4f}")
+    print(f"  {'Final test exact match':<30} {100*mono_exact:>{w-1}.1f}% {100*flat_exact:>{w-1}.1f}%")
+    print(f"  {'Epoch to 50% exact':<30} {str(mono_ep50 or 'N/A'):>{w}} {str(flat_ep50 or 'N/A'):>{w}}")
+    print(f"  {'Avg step time (ms)':<30} {mono_ms:>{w}.1f} {flat_ms:>{w}.1f}")
+    if mono_mem > 0:
+        print(f"  {'Peak GPU memory (MB)':<30} {mono_mem:>{w}.0f} {flat_mem:>{w}.0f}")
     print(f"{'='*60}")
 
 
