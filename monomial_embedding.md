@@ -105,9 +105,9 @@ L モノミアルのテキストには `L*(k+n_vars)` 個の C/E トークン + 
 入力 `ids (B, L, w)` をスロットごとに lookup して合算：
 
 ```
-monomial_emb = coeff_scale × Σ_j emb[ids[..., j]]              # j ∈ [0, k)
+monomial_emb = coeff_scale × (Σ_j emb[ids[..., j]]) / k        # j ∈ [0, k)
              + (Σ_v emb[ids[..., k+v]] + emb[ids[..., -1]]) / (n_vars + 1)
-             ↑ 係数（スケール付き sum）         ↑ 指数 + follow（正規化 sum）
+             ↑ 係数（スケール付き平均）         ↑ 指数 + follow（正規化平均）
 ```
 
 - `coeff_scale` — 係数表現の重み付け（アブレーション変数）

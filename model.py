@@ -127,7 +127,7 @@ class MultiFieldMonomialConfig:
 class MultiFieldMonomialEmbedding(nn.Module):
     """Single embedding table shared by all token types.
 
-    monomial_emb = coeff_scale * Σ_j emb[ids_j]
+    monomial_emb = coeff_scale * (Σ_j emb[ids_j]) / k
                  + (Σ_v emb[ids_v] + emb[ids_follow]) / (n_vars + 1)
     """
 
@@ -143,12 +143,12 @@ class MultiFieldMonomialEmbedding(nn.Module):
 
     def forward(self, ids: torch.Tensor) -> torch.Tensor:
         k, n_vars = self._k, self._n_vars
-        coeff_sum = sum(self.emb(ids[..., j]) for j in range(k))
+        coeff_part = sum(self.emb(ids[..., j]) for j in range(k)) / k
         if self.coeff_noise_std > 0.0 and self.training:
-            coeff_sum = coeff_sum + torch.randn_like(coeff_sum) * self.coeff_noise_std
-        exp_follow = sum(self.emb(ids[..., k + v]) for v in range(n_vars))
-        exp_follow = exp_follow + self.emb(ids[..., -1])
-        return self.coeff_scale * coeff_sum + exp_follow / (n_vars + 1)
+            coeff_part = coeff_part + torch.randn_like(coeff_part) * self.coeff_noise_std
+        exp_part = (sum(self.emb(ids[..., k + v]) for v in range(n_vars))
+                    + self.emb(ids[..., -1])) / (n_vars + 1)
+        return self.coeff_scale * coeff_part + exp_part
 
 
 # ---------------------------------------------------------------------------
